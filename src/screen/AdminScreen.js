@@ -1,12 +1,31 @@
 // src/screens/AdminScreen.js
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, Button, StyleSheet, Alert, FlatList, Image, Pressable } from 'react-native';
-import { getMotos, deleteMoto } from '../data/motosDB';
+import { getMotos, deleteMoto, cargarMotos } from '../data/motosDB';
+import { useFocusEffect } from '@react-navigation/native';
 
 const AdminScreen = ({ navigation }) => {
-    const [motos, setMotos] = useState(() => getMotos());
+    const [motos, setMotos] = useState([]);
 
-    const recargar = () => setMotos(getMotos());
+    useEffect(() => {
+        cargarMotos().then(() => {
+            setMotos(getMotos());
+        });
+    }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            cargarMotos().then(() => {
+                setMotos(getMotos());
+            });
+        }, [])
+    );
+
+    const recargar = () => {
+        cargarMotos().then(() => {
+            setMotos(getMotos());
+        });
+    };
 
     const handleLogout = () => {
         Alert.alert(
@@ -27,7 +46,7 @@ const AdminScreen = ({ navigation }) => {
                 { text: 'Cancelar', style: 'cancel' },
                 {
                     text: 'Eliminar',
-                    onPress: () => { deleteMoto(id); recargar(); },
+                    onPress: async () => { await deleteMoto(id); recargar(); },
                 },
             ]
         );
@@ -52,7 +71,7 @@ const AdminScreen = ({ navigation }) => {
                     </View>
                 </View>
                 <Text style={styles.cardMarca}>{item.marca}</Text>
-                <Text style={styles.cardPrecio}>${item.precio.toLocaleString('es-CO')}</Text>
+                <Text style={styles.cardPrecio}>USD {item.precio.toLocaleString('es-CO')}</Text>
                 <View style={styles.cardActions}>
                     <Pressable
                         style={styles.btnEdit}
@@ -86,7 +105,6 @@ const AdminScreen = ({ navigation }) => {
                 data={motos}
                 keyExtractor={(item) => String(item.id)}
                 renderItem={({ item }) => renderMoto(item)}
-                onLayout={recargar}
                 contentContainerStyle={styles.list}
             />
         </View>

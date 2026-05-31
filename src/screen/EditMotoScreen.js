@@ -1,7 +1,8 @@
 // src/screens/EditMotoScreen.js
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, Alert, ScrollView, Pressable } from 'react-native';
+import { View, Text, TextInput, Button, StyleSheet, Alert, ScrollView, Pressable, Image } from 'react-native';
 import { getMotoById, updateMoto } from '../data/motosDB';
+import * as ImagePicker from 'expo-image-picker';
 
 const EditMotoScreen = ({ navigation, route }) => {
     const { motoId } = route.params;
@@ -13,12 +14,13 @@ const EditMotoScreen = ({ navigation, route }) => {
     const [marca, setMarca] = useState(moto.marca);
     const [precio, setPrecio] = useState(String(moto.precio));
     const [estado, setEstado] = useState(moto.estado);
-    const [imagen, setImagen] = useState(moto.imagen || '');
+    const [imagenLocal, setImagenLocal] = useState(moto.imagen?.startsWith('file://') ? moto.imagen : null);
+    const [imagen, setImagen] = useState(moto.imagen?.startsWith('file://') ? '' : moto.imagen || '');
     const [descripcion, setDescripcion] = useState(moto.descripcion || '');
 
     const estados = ['Disponible', 'Vendida', 'Reservada'];
 
-    const handleActualizar = () => {
+    const handleActualizar = async () => {
         if (!nombre || !marca || !precio) {
             Alert.alert('Error', 'Nombre, marca y precio son obligatorios');
             return;
@@ -30,10 +32,28 @@ const EditMotoScreen = ({ navigation, route }) => {
             return;
         }
 
-        updateMoto(motoId, nombre, marca, precioNum, estado, imagen, descripcion);
+        await updateMoto(motoId, nombre, marca, precioNum, estado, imagenLocal || imagen, descripcion);
         Alert.alert('Éxito', `"${nombre}" fue actualizada correctamente`, [
             { text: 'OK', onPress: () => navigation.navigate('Admin') }
         ]);
+    };
+
+    const handlePickImage = async () => {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+            Alert.alert('Permiso denegado', 'Necesitamos acceso a tu galería para subir imágenes');
+            return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [16, 9],
+            quality: 0.8,
+        });
+        if (!result.canceled && result.assets.length > 0) {
+            setImagenLocal(result.assets[0].uri);
+            setImagen('');
+        }
     };
 
     return (
@@ -91,14 +111,39 @@ const EditMotoScreen = ({ navigation, route }) => {
             </View>
 
             <Text style={styles.label}>Imagen</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="https://..."
-                placeholderTextColor="#888"
-                keyboardType="url"
-                value={imagen}
-                onChangeText={setImagen}
-            />
+
+            {imagenLocal ? (
+                <Image
+                    source={{ uri: imagenLocal }}
+                    style={{ width: '100%', height: 160, borderRadius: 10, marginBottom: 10 }}
+                    resizeMode="cover"
+                />
+            ) : imagen ? (
+                <Image
+                    source={{ uri: imagen }}
+                    style={{ width: '100%', height: 160, borderRadius: 10, marginBottom: 10 }}
+                    resizeMode="cover"
+                />
+            ) : null}
+
+            {!imagenLocal && (
+                <TextInput
+                    style={styles.input}
+                    placeholder="https://..."
+                    placeholderTextColor="#888"
+                    keyboardType="url"
+                    value={imagen}
+                    onChangeText={setImagen}
+                />
+            )}
+
+            <View style={[styles.buttonContainer, { marginTop: 10 }]}>
+                <Button
+                    title={imagenLocal ? "Cambiar imagen" : "Subir desde archivos"}
+                    onPress={handlePickImage}
+                    color="#1F2937"
+                />
+            </View>
 
             <Text style={styles.label}>Descripción</Text>
             <TextInput

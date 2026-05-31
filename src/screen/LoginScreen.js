@@ -38,8 +38,8 @@ const LoginScreen = ({navigation}) => {
         if (correo === 'admin@gmail.com') {
         navigation.navigate('Admin');
         } else {
-        Alert.alert('Info', 'Módulo de usuario próximamente');
-        }
+        navigation.navigate('Home');
+}
 
     };
 

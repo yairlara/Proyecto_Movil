@@ -1,7 +1,8 @@
 // src/screens/AddMotoScreen.js
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, Alert, ScrollView, Pressable } from 'react-native';
+import { View, Text, TextInput, Button, StyleSheet, Alert, ScrollView, Pressable, Image } from 'react-native';
 import { saveMoto } from '../data/motosDB';
+import * as ImagePicker from 'expo-image-picker';
 
 const AddMotoScreen = ({ navigation }) => {
     const [nombre, setNombre] = useState('');
@@ -10,10 +11,11 @@ const AddMotoScreen = ({ navigation }) => {
     const [estado, setEstado] = useState('Disponible');
     const [imagen, setImagen] = useState('');
     const [descripcion, setDescripcion] = useState('');
+    const [imagenLocal, setImagenLocal] = useState(null);
 
     const estados = ['Disponible', 'Vendida', 'Reservada'];
 
-    const handleGuardar = () => {
+    const handleGuardar = async () => {
         if (!nombre || !marca || !precio) {
             Alert.alert('Error', 'Nombre, marca y precio son obligatorios');
             return;
@@ -25,10 +27,28 @@ const AddMotoScreen = ({ navigation }) => {
             return;
         }
 
-        saveMoto(nombre, marca, precioNum, estado, imagen, descripcion);
+        await saveMoto(nombre, marca, precioNum, estado, imagenLocal || imagen, descripcion);
         Alert.alert('Éxito', `"${nombre}" fue agregada correctamente`, [
             { text: 'OK', onPress: () => navigation.navigate('Admin') }
         ]);
+    };
+
+    const handlePickImage = async () => {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+            Alert.alert('Permiso denegado', 'Necesitamos acceso a tu galería para subir imágenes');
+            return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [16, 9],
+            quality: 0.8,
+        });
+        if (!result.canceled && result.assets.length > 0) {
+            setImagenLocal(result.assets[0].uri);
+            setImagen('');
+        }
     };
 
     return (
@@ -86,14 +106,39 @@ const AddMotoScreen = ({ navigation }) => {
             </View>
 
             <Text style={styles.label}>Imagen</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="https://..."
-                placeholderTextColor="#888"
-                keyboardType="url"
-                value={imagen}
-                onChangeText={setImagen}
-            />
+
+            {imagenLocal ? (
+                <Image
+                    source={{ uri: imagenLocal }}
+                    style={{ width: '100%', height: 160, borderRadius: 10, marginBottom: 10 }}
+                    resizeMode="cover"
+                />
+            ) : imagen ? (
+                <Image
+                    source={{ uri: imagen }}
+                    style={{ width: '100%', height: 160, borderRadius: 10, marginBottom: 10 }}
+                    resizeMode="cover"
+                />
+            ) : null}
+
+            {!imagenLocal && (
+                <TextInput
+                    style={styles.input}
+                    placeholder="https://..."
+                    placeholderTextColor="#888"
+                    keyboardType="url"
+                    value={imagen}
+                    onChangeText={setImagen}
+                />
+            )}
+
+            <View style={[styles.buttonContainer, { marginTop: 10 }]}>
+                <Button
+                    title={imagenLocal ? "Cambiar imagen" : "Subir desde archivos"}
+                    onPress={handlePickImage}
+                    color="#1F2937"
+                />
+            </View>
 
             <Text style={styles.label}>Descripción</Text>
             <TextInput
